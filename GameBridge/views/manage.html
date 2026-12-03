@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Resources (CRUD) | Game Bridge</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="/" class="brand">GAME BRIDGE</a>
+      <ul class="nav-links" id="main-nav"></ul>
+    </div>
+  </header>
+
+  <main>
+    <h1 style="margin-bottom: 0.5rem;">Resource Database Manager (CRUD)</h1>
+    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+      Only logged-in users can access this page to Create, Update, or Delete records in SQLite.
+    </p>
+
+    <div id="status-msg"></div>
+
+    <!-- CREATE FORM -->
+    <div class="card" style="margin-bottom: 2rem;">
+      <h2 style="margin-bottom: 1rem;">+ Add New Dev Resource (Create)</h2>
+      <form id="create-resource-form">
+        <div class="grid-3" style="margin-top: 0;">
+          <div class="form-group">
+            <label for="title">Resource Title</label>
+            <input type="text" id="title" placeholder="e.g., Cinemachine FreeLook Camera Guide" required />
+          </div>
+          <div class="form-group">
+            <label for="engine">Game Engine</label>
+            <select id="engine" required>
+              <option value="Unity">Unity</option>
+              <option value="Unreal">Unreal</option>
+              <option value="Godot">Godot</option>
+              <option value="Engine Agnostic">Engine Agnostic</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="department">Department</label>
+            <select id="department" required>
+              <option value="Programming">Programming</option>
+              <option value="3D Art & VFX">3D Art &amp; VFX</option>
+              <option value="Game Design">Game Design</option>
+              <option value="Audio">Audio</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="level">Proficiency Level</label>
+            <select id="level" required>
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column: span 2;">
+            <label for="url">Official Documentation / Tutorial URL</label>
+            <input type="url" id="url" placeholder="https://..." required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="summary">Short Summary</label>
+          <textarea id="summary" rows="2" placeholder="Briefly describe what this resource helps developers build..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-success">Create Resource</button>
+      </form>
+    </div>
+
+    <!-- READ, UPDATE, DELETE TABLE -->
+    <h2 style="margin-bottom: 1rem;">Existing Database Records</h2>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Engine</th>
+            <th>Department</th>
+            <th>Level</th>
+            <th>Author</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="crud-table-body"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>Game Bridge &copy; 2026 &mdash; Built by Rich Nguyen</footer>
+  <script src="/js/app.js"></script>
+  <script>
+    async function loadTable() {
+      const res = await fetch('/api/resources');
+      const items = await res.json();
+      const tbody = document.getElementById('crud-table-body');
+
+      tbody.innerHTML = items.map(item => `
+        <tr>
+          <td><strong>${escapeHtml(item.title)}</strong></td>
+          <td>${escapeHtml(item.engine)}</td>
+          <td>${escapeHtml(item.department)}</td>
+          <td>${escapeHtml(item.level)}</td>
+          <td>${escapeHtml(item.created_by)}</td>
+          <td style="display: flex; gap: 0.5rem;">
+            <a href="/edit/${item.id}" class="btn btn-primary btn-sm">Edit</a>
+            <button onclick="deleteResource(${item.id})" class="btn btn-danger btn-sm">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('create-resource-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById('title').value,
+        engine: document.getElementById('engine').value,
+        department: document.getElementById('department').value,
+        level: document.getElementById('level').value,
+        url: document.getElementById('url').value,
+        summary: document.getElementById('summary').value
+      };
+
+      const res = await fetch('/api/resources', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        document.getElementById('status-msg').innerHTML = '<div class="alert alert-success">Resource created and saved to SQLite!</div>';
+        e.target.reset();
+        loadTable();
+      } else {
+        const err = await res.json();
+        document.getElementById('status-msg').innerHTML = `<div class="alert alert-error">${escapeHtml(err.error)}</div>`;
+      }
+    });
+
+    async function deleteResource(id) {
+      if (!confirm('Are you sure you want to delete this resource from the database?')) return;
+
+      const res = await fetch(`/api/resources/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        document.getElementById('status-msg').innerHTML = '<div class="alert alert-success">Resource deleted from SQLite!</div>';
+        loadTable();
+      } else {
+        const err = await res.json();
+        document.getElementById('status-msg').innerHTML = `<div class="alert alert-error">${escapeHtml(err.error)}</div>`;
+      }
+    }
+
+    loadTable();
+  </script>
+</body>
+</html>

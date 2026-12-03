@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login &amp; Register | Game Bridge</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="/" class="brand">GAME BRIDGE</a>
+      <ul class="nav-links" id="main-nav"></ul>
+    </div>
+  </header>
+
+  <main style="max-width: 900px;">
+    <div id="alert-box"></div>
+
+    <div class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
+      <!-- Login Card -->
+      <div class="card">
+        <div>
+          <h2 style="margin-bottom: 0.5rem;">Log In</h2>
+          <p>Sign in to manage resources and track your roadmap.</p>
+          <form id="login-form">
+            <div class="form-group">
+              <label for="login-username">Username</label>
+              <input type="text" id="login-username" required />
+            </div>
+            <div class="form-group">
+              <label for="login-password">Password</label>
+              <input type="password" id="login-password" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Log In</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Register Card -->
+      <div class="card">
+        <div>
+          <h2 style="margin-bottom: 0.5rem;">Create Account</h2>
+          <p>Register a developer account to unlock CRUD tools.</p>
+          <form id="register-form">
+            <div class="form-group">
+              <label for="reg-username">Choose Username</label>
+              <input type="text" id="reg-username" required minlength="2" />
+            </div>
+            <div class="form-group">
+              <label for="reg-password">Choose Password</label>
+              <input type="password" id="reg-password" required minlength="4" />
+            </div>
+            <button type="submit" class="btn btn-success" style="width: 100%;">Register &amp; Sign In</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>Game Bridge &copy; 2026 &mdash; Built by Rich Nguyen</footer>
+  <script src="/js/app.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('error') === 'unauthorized') {
+      document.getElementById('alert-box').innerHTML = `
+        <div class="alert alert-error">
+          Access Denied: You must be logged in to view protected pages or modify records.
+        </div>
+      `;
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value;
+      const password = document.getElementById('login-password').value;
+
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.href = '/dashboard';
+      } else {
+        document.getElementById('alert-box').innerHTML = `<div class="alert alert-error">${escapeHtml(data.error)}</div>`;
+      }
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('reg-username').value;
+      const password = document.getElementById('reg-password').value;
+
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.href = '/dashboard';
+      } else {
+        document.getElementById('alert-box').innerHTML = `<div class="alert alert-error">${escapeHtml(data.error)}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

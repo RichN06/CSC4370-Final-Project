@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Interactive Roadmap | Game Bridge</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="/" class="brand">GAME BRIDGE</a>
+      <ul class="nav-links" id="main-nav"></ul>
+    </div>
+  </header>
+
+  <main style="max-width: 850px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <h1 id="welcome-heading">Developer Roadmap</h1>
+        <p style="color: var(--text-secondary);">Track your personal game development milestones (Protected Page).</p>
+      </div>
+      <a href="/manage" class="btn btn-primary">Manage Resource Database &rarr;</a>
+    </div>
+
+    <div class="card">
+      <form id="add-task-form" style="display: flex; gap: 0.75rem; margin-bottom: 1.5rem;">
+        <input type="text" id="new-task-input" placeholder="Add a new milestone (e.g., Implement NavMesh Enemy AI)..." required />
+        <button type="submit" class="btn btn-success">Add Milestone</button>
+      </form>
+
+      <div id="roadmap-list"></div>
+    </div>
+  </main>
+
+  <footer>Game Bridge &copy; 2026 &mdash; Built by Rich Nguyen</footer>
+  <script src="/js/app.js"></script>
+  <script>
+    async function loadDashboard() {
+      const sessionRes = await fetch('/api/session');
+      const sessionData = await sessionRes.json();
+      if (sessionData.loggedIn) {
+        document.getElementById('welcome-heading').textContent = `${sessionData.user.username}'s Interactive Roadmap`;
+      }
+
+      const res = await fetch('/api/roadmap');
+      const tasks = await res.json();
+      const list = document.getElementById('roadmap-list');
+
+      list.innerHTML = tasks.map(t => `
+        <div class="task-item">
+          <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask(${t.id}, this.checked)" />
+          <span class="${t.completed ? 'task-done' : ''}">${escapeHtml(t.task_text)}</span>
+        </div>
+      `).join('');
+    }
+
+    async function toggleTask(id, completed) {
+      await fetch(`/api/roadmap/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ completed })
+      });
+      loadDashboard();
+    }
+
+    document.getElementById('add-task-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('new-task-input');
+      await fetch('/api/roadmap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task_text: input.value })
+      });
+      input.value = '';
+      loadDashboard();
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>

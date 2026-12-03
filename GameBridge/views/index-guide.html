@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resource Index | Game Bridge</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="/" class="brand">GAME BRIDGE</a>
+      <ul class="nav-links" id="main-nav"></ul>
+    </div>
+  </header>
+
+  <main>
+    <h1 style="margin-bottom: 0.5rem;">Curated Resource Index</h1>
+    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+      Filter by engine, department, or experience level. Log in to add, update, or delete resources.
+    </p>
+
+    <div class="filter-bar">
+      <div>
+        <label for="search-input">Smart Keyword Search</label>
+        <input type="text" id="search-input" placeholder="Search title or summary..." />
+      </div>
+      <div>
+        <label for="filter-engine">Game Engine</label>
+        <select id="filter-engine">
+          <option value="All">All Engines</option>
+          <option value="Unity">Unity</option>
+          <option value="Unreal">Unreal</option>
+          <option value="Godot">Godot</option>
+          <option value="Engine Agnostic">Engine Agnostic</option>
+        </select>
+      </div>
+      <div>
+        <label for="filter-dept">Department</label>
+        <select id="filter-dept">
+          <option value="All">All Departments</option>
+          <option value="Programming">Programming</option>
+          <option value="3D Art & VFX">3D Art &amp; VFX</option>
+          <option value="Game Design">Game Design</option>
+          <option value="Audio">Audio</option>
+        </select>
+      </div>
+      <div>
+        <label for="filter-level">Proficiency Level</label>
+        <select id="filter-level">
+          <option value="All">All Levels</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Advanced">Advanced</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-3" id="resources-grid"></div>
+  </main>
+
+  <footer>Game Bridge &copy; 2026 &mdash; Built by Rich Nguyen</footer>
+  <script src="/js/app.js"></script>
+  <script>
+    let allResources = [];
+
+    async function loadResources() {
+      const res = await fetch('/api/resources');
+      allResources = await res.json();
+      renderResources();
+    }
+
+    function renderResources() {
+      const query = document.getElementById('search-input').value.toLowerCase();
+      const engine = document.getElementById('filter-engine').value;
+      const dept = document.getElementById('filter-dept').value;
+      const level = document.getElementById('filter-level').value;
+
+      const filtered = allResources.filter(item => {
+        const matchesSearch = item.title.toLowerCase().includes(query) || item.summary.toLowerCase().includes(query);
+        const matchesEngine = engine === 'All' || item.engine === engine;
+        const matchesDept = dept === 'All' || item.department === dept;
+        const matchesLevel = level === 'All' || item.level === level;
+        return matchesSearch && matchesEngine && matchesDept && matchesLevel;
+      });
+
+      const grid = document.getElementById('resources-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = '<p style="color: var(--text-secondary);">No matching resources found.</p>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(r => `
+        <div class="card">
+          <div>
+            <div class="tags">
+              <span class="tag">${escapeHtml(r.engine)}</span>
+              <span class="tag">${escapeHtml(r.department)}</span>
+              <span class="tag">${escapeHtml(r.level)}</span>
+            </div>
+            <h3>${escapeHtml(r.title)}</h3>
+            <p>${escapeHtml(r.summary)}</p>
+          </div>
+          <div>
+            <small style="display:block; color: var(--text-secondary); margin-bottom: 0.75rem;">
+              Added by: ${escapeHtml(r.created_by)}
+            </small>
+            <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="width:100%;">
+              Open Documentation &rarr;
+            </a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    ['search-input', 'filter-engine', 'filter-dept', 'filter-level'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderResources);
+    });
+
+    loadResources();
+  </script>
+</body>
+</html>

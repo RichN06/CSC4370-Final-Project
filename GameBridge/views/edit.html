@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Resource (Update) | Game Bridge</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="/" class="brand">GAME BRIDGE</a>
+      <ul class="nav-links" id="main-nav"></ul>
+    </div>
+  </header>
+
+  <main style="max-width: 750px;">
+    <h1 style="margin-bottom: 0.5rem;">Edit Resource (Update)</h1>
+    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+      Modify the fields below to update this record in the database.
+    </p>
+
+    <div id="edit-alert"></div>
+
+    <div class="card">
+      <form id="edit-resource-form">
+        <div class="form-group">
+          <label for="title">Resource Title</label>
+          <input type="text" id="title" required />
+        </div>
+        <div class="grid-3" style="margin-top: 0;">
+          <div class="form-group">
+            <label for="engine">Game Engine</label>
+            <select id="engine" required>
+              <option value="Unity">Unity</option>
+              <option value="Unreal">Unreal</option>
+              <option value="Godot">Godot</option>
+              <option value="Engine Agnostic">Engine Agnostic</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="department">Department</label>
+            <select id="department" required>
+              <option value="Programming">Programming</option>
+              <option value="3D Art & VFX">3D Art &amp; VFX</option>
+              <option value="Game Design">Game Design</option>
+              <option value="Audio">Audio</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="level">Proficiency Level</label>
+            <select id="level" required>
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="url">Documentation URL</label>
+          <input type="url" id="url" required />
+        </div>
+        <div class="form-group">
+          <label for="summary">Summary</label>
+          <textarea id="summary" rows="3" required></textarea>
+        </div>
+        <div style="display: flex; gap: 1rem;">
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+          <a href="/manage" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer>Game Bridge &copy; 2026 &mdash; Built by Rich Nguyen</footer>
+  <script src="/js/app.js"></script>
+  <script>
+    const resourceId = window.location.pathname.split('/').pop();
+
+    async function loadResourceData() {
+      const res = await fetch(`/api/resources/${resourceId}`);
+      if (!res.ok) {
+        window.location.href = '/manage';
+        return;
+      }
+      const data = await res.json();
+      document.getElementById('title').value = data.title;
+      document.getElementById('engine').value = data.engine;
+      document.getElementById('department').value = data.department;
+      document.getElementById('level').value = data.level;
+      document.getElementById('url').value = data.url;
+      document.getElementById('summary').value = data.summary;
+    }
+
+    document.getElementById('edit-resource-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById('title').value,
+        engine: document.getElementById('engine').value,
+        department: document.getElementById('department').value,
+        level: document.getElementById('level').value,
+        url: document.getElementById('url').value,
+        summary: document.getElementById('summary').value
+      };
+
+      const res = await fetch(`/api/resources/${resourceId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        window.location.href = '/manage';
+      } else {
+        const err = await res.json();
+        document.getElementById('edit-alert').innerHTML = `<div class="alert alert-error">${escapeHtml(err.error)}</div>`;
+      }
+    });
+
+    loadResourceData();
+  </script>
+</body>
+</html>
